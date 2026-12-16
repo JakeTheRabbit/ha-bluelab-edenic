@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Bluelab Edenic",
+        "description": "Enter your Edenic Organization ID and API Key from the Edenic app (Account avatar -> Account settings -> API Keys).",
+        "data": {
+          "organization_id": "Organization ID",
+          "api_key": "API Key"
+        },
+        "data_description": {
+          "organization_id": "UUID shown on the Edenic API Keys page",
+          "api_key": "Key starting with ed_ (expires after 1 year)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Bluelab Edenic",
+        "description": "Your Edenic API key is invalid or expired. Generate a new key in the Edenic app (Account settings -> API Keys) and enter it below.",
+        "data": {
+          "api_key": "New API Key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the Edenic API. Check your network and Organization ID.",
+      "invalid_auth": "Invalid API Key or Organization ID.",
+      "unknown": "Unexpected error occurred. Check Home Assistant logs for details."
+    },
+    "abort": {
+      "already_configured": "This Edenic organization is already configured.",
+      "reauth_successful": "Re-authentication was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Bluelab Edenic Options",
+        "description": "Edenic enforces a rate limit of 1 telemetry request per minute per device. Keep the polling interval at 65 seconds or higher.",
+        "data": {
+          "scan_interval": "Polling interval (seconds)",
+          "include_empty_devices": "Include devices with no telemetry or attributes"
+        }
+      }
+    }
+  }
+}
