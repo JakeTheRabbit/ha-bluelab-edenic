@@ -106,6 +106,19 @@ def test_parse_guardian_snapshot() -> None:
     assert snap.settings["setting.ph_high_alarm"] == 6.8
 
 
+def test_parse_over_range_telemetry() -> None:
+    """Verify JSON-encoded probe range status payloads like '{"s":"over_range","v":14.0}'."""
+    tel = {
+        "ph": [{"ts": 1797445436237, "value": '{"s":"over_range","v":14.0}'}],
+        "temperature": [{"ts": 1797445436237, "value": "20.65"}],
+    }
+    snap = models.parse_device_snapshot(SAMPLE_GUARDIAN_DEVICE, tel, [])
+    assert snap.telemetry["ph"] == 14.0
+    assert snap.telemetry_status["ph"] == "over_range"
+    assert snap.telemetry["temperature"] == "20.65"
+    assert "temperature" not in snap.telemetry_status
+
+
 def test_parse_empty_device() -> None:
     """Verify empty placeholder devices report has_data=False."""
     empty_device = {

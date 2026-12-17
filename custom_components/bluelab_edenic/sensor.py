@@ -330,3 +330,14 @@ class EdenicSensorEntity(EdenicEntity, SensorEntity):
         if data is None:
             return None
         return self.entity_description.value_fn(data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Expose probe range status (e.g., over_range/under_range) when present."""
+        data = self.device_data
+        if data is None or self.entity_description.source != "telemetry":
+            return None
+        status = data.telemetry_status.get(self.entity_description.source_key)
+        if status is not None:
+            return {"probe_status": status}
+        return None

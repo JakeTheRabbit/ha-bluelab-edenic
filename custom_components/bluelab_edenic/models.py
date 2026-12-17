@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+import json
 from typing import Any
 
 
@@ -17,6 +18,7 @@ class EdenicDeviceData:
     model: str
     sw_version: str | None = None
     telemetry: dict[str, Any] = field(default_factory=dict)
+    telemetry_status: dict[str, str] = field(default_factory=dict)
     telemetry_ts: dict[str, int] = field(default_factory=dict)
     last_reading: datetime | None = None
     alarms: dict[str, bool] = field(default_factory=dict)
@@ -29,6 +31,22 @@ class EdenicDeviceData:
         return bool(self.telemetry or self.alarms or self.settings)
 
 
+def _unwrap_telemetry_value(raw_val: Any) -> tuple[Any, str | None]:
+    """Unwrap Edenic telemetry values, including status objects like '{"s":"over_range","v":14.0}'."""
+    if isinstance(raw_val, str) and raw_val.startswith("{") and raw_val.endswith("}"):
+        try:
+            parsed = json.loads(raw_val)
+            if isinstance(parsed, dict) and "v" in parsed:
+                status = parsed.get("s")
+                return parsed["v"], str(status) if status is not None else None
+        except (ValueError, TypeError):
+            pass
+    elif isinstance(raw_val, dict) and "v" in raw_val:
+        status = raw_val.get("s")
+        return raw_val["v"], str(status) if status is not None else None
+    return raw_val, None
+
+
 def parse_device_snapshot(
     raw_device: dict[str, Any],
     raw_telemetry: dict[str, list[dict[str, Any]]],
@@ -39,6 +57,7 @@ def parse_device_snapshot(
     additional = raw_device.get("additionalInfo") or {}
 
     telemetry: dict[str, Any] = {}
+    telemetry_status: dict[str, str] = {}
     telemetry_ts: dict[str, int] = {}
     latest_ts_ms: int | None = None
 
@@ -48,7 +67,10 @@ def parse_device_snapshot(
         first = entries[0]
         if not isinstance(first, dict):
             continue
-        telemetry[key] = first.get("value")
+        val, status = _unwrap_telemetry_value(first.get("value"))
+        telemetry[key] = val
+        if status is not None:
+            telemetry_status[key] = status
         ts = first.get("ts")
         if isinstance(ts, (int, float)):
             ts_int = int(ts)
@@ -114,6 +136,7 @@ def parse_device_snapshot(
         model=model,
         sw_version=sw_version,
         telemetry=telemetry,
+        telemetry_status=telemetry_status,
         telemetry_ts=telemetry_ts,
         last_reading=last_reading,
         alarms=alarms,
