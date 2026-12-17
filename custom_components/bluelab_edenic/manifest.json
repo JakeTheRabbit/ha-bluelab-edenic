@@ -1,11 +1,13 @@
 {
   "domain": "bluelab_edenic",
   "name": "Bluelab Edenic",
+  "categories": ["garden_plants"],
   "codeowners": ["@JakeTheRabbit"],
   "config_flow": true,
+  "connectivity": ["cloud"],
   "documentation": "https://github.com/JakeTheRabbit/ha-bluelab-edenic",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/JakeTheRabbit/ha-bluelab-edenic/issues",
   "requirements": [],
-  "version": "1.0.0"
+  "version": "1.0.1"
 }
