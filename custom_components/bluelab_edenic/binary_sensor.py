@@ -38,7 +38,7 @@ class EdenicBinarySensorDescription(BinarySensorEntityDescription):
 ALARM_DESCRIPTIONS: dict[str, EdenicBinarySensorDescription] = {
     "alarm.calibration_required": EdenicBinarySensorDescription(
         key="alarm_calibration_required",
-        name="Calibration required",
+        translation_key="alarm_calibration_required",
         device_class=BinarySensorDeviceClass.PROBLEM,
         icon="mdi:tune",
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -46,86 +46,86 @@ ALARM_DESCRIPTIONS: dict[str, EdenicBinarySensorDescription] = {
     ),
     "alarm.ph_high_alarm": EdenicBinarySensorDescription(
         key="alarm_ph_high",
-        name="pH high alarm",
+        translation_key="alarm_ph_high",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.ph_high_alarm"),
     ),
     "alarm.ph_low_alarm": EdenicBinarySensorDescription(
         key="alarm_ph_low",
-        name="pH low alarm",
+        translation_key="alarm_ph_low",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.ph_low_alarm"),
     ),
     "alarm.ec_high_alarm": EdenicBinarySensorDescription(
         key="alarm_ec_high",
-        name="EC high alarm",
+        translation_key="alarm_ec_high",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.ec_high_alarm"),
     ),
     "alarm.ec_low_alarm": EdenicBinarySensorDescription(
         key="alarm_ec_low",
-        name="EC low alarm",
+        translation_key="alarm_ec_low",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.ec_low_alarm"),
     ),
     "alarm.temp_high_alarm": EdenicBinarySensorDescription(
         key="alarm_temp_high",
-        name="Temperature high alarm",
+        translation_key="alarm_temp_high",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.temp_high_alarm"),
     ),
     "alarm.temp_low_alarm": EdenicBinarySensorDescription(
         key="alarm_temp_low",
-        name="Temperature low alarm",
+        translation_key="alarm_temp_low",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.temp_low_alarm"),
     ),
     # Pro Controller / pH Controller / IntelliDose lockouts
     "alarm.pod_change_lockout": EdenicBinarySensorDescription(
         key="alarm_pod_change_lockout",
-        name="Pod change lockout",
+        translation_key="alarm_pod_change_lockout",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.pod_change_lockout"),
     ),
     "alarm.ineffective_control_lockout": EdenicBinarySensorDescription(
         key="alarm_ineffective_control_lockout",
-        name="Ineffective control lockout",
+        translation_key="alarm_ineffective_control_lockout",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.ineffective_control_lockout"),
     ),
     "alarm.low_ec_lockout": EdenicBinarySensorDescription(
         key="alarm_low_ec_lockout",
-        name="Low EC lockout",
+        translation_key="alarm_low_ec_lockout",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.low_ec_lockout"),
     ),
     "alarm.other_lockout": EdenicBinarySensorDescription(
         key="alarm_other_lockout",
-        name="Other lockout",
+        translation_key="alarm_other_lockout",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.other_lockout"),
     ),
     "alarm.normally_closed_lockout": EdenicBinarySensorDescription(
         key="alarm_normally_closed_lockout",
-        name="External NC lockout",
+        translation_key="alarm_normally_closed_lockout",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.normally_closed_lockout"),
     ),
     "alarm.normally_open_lockout": EdenicBinarySensorDescription(
         key="alarm_normally_open_lockout",
-        name="External NO lockout",
+        translation_key="alarm_normally_open_lockout",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.normally_open_lockout"),
     ),
     "alarm.ec_range_lockout": EdenicBinarySensorDescription(
         key="alarm_ec_range_lockout",
-        name="EC range lockout",
+        translation_key="alarm_ec_range_lockout",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.ec_range_lockout"),
     ),
     "alarm.ph_range_lockout": EdenicBinarySensorDescription(
         key="alarm_ph_range_lockout",
-        name="pH range lockout",
+        translation_key="alarm_ph_range_lockout",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda d: d.alarms.get("alarm.ph_range_lockout"),
     ),
@@ -134,7 +134,7 @@ ALARM_DESCRIPTIONS: dict[str, EdenicBinarySensorDescription] = {
 BOOL_SETTING_DESCRIPTIONS: dict[str, EdenicBinarySensorDescription] = {
     "setting.alarms": EdenicBinarySensorDescription(
         key="setting_alarms",
-        name="Alarms enabled",
+        translation_key="setting_alarms",
         icon="mdi:bell-ring",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: bool(d.settings["setting.alarms"])
@@ -143,7 +143,7 @@ BOOL_SETTING_DESCRIPTIONS: dict[str, EdenicBinarySensorDescription] = {
     ),
     "setting.dosecount_limits_enabled": EdenicBinarySensorDescription(
         key="setting_dosecount_limits_enabled",
-        name="Dose count limits enabled",
+        translation_key="setting_dosecount_limits_enabled",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: bool(d.settings["setting.dosecount_limits_enabled"])
         if "setting.dosecount_limits_enabled" in d.settings
@@ -151,7 +151,7 @@ BOOL_SETTING_DESCRIPTIONS: dict[str, EdenicBinarySensorDescription] = {
     ),
     "setting.dosecount_alarm_enabled": EdenicBinarySensorDescription(
         key="setting_dosecount_alarm_enabled",
-        name="Dose count alarm enabled",
+        translation_key="setting_dosecount_alarm_enabled",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: bool(d.settings["setting.dosecount_alarm_enabled"])
         if "setting.dosecount_alarm_enabled" in d.settings

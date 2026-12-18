@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -12,7 +13,12 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfTime
+from homeassistant.const import (
+    EntityCategory,
+    UnitOfConductivity,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -52,7 +58,7 @@ class EdenicSensorDescription(SensorEntityDescription):
 TELEMETRY_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     "ph": EdenicSensorDescription(
         key="ph",
-        name="pH",
+        translation_key="ph",
         device_class=SensorDeviceClass.PH,
         state_class=SensorStateClass.MEASUREMENT,
         source="telemetry",
@@ -61,7 +67,7 @@ TELEMETRY_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "temperature": EdenicSensorDescription(
         key="temperature",
-        name="Temperature",
+        translation_key="temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
@@ -71,8 +77,9 @@ TELEMETRY_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "electrical_conductivity": EdenicSensorDescription(
         key="electrical_conductivity",
-        name="EC",
-        native_unit_of_measurement="mS/cm",
+        translation_key="electrical_conductivity",
+        device_class=SensorDeviceClass.CONDUCTIVITY,
+        native_unit_of_measurement=UnitOfConductivity.MILLISIEMENS_PER_CM,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:flash",
         source="telemetry",
@@ -81,7 +88,7 @@ TELEMETRY_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "current_sw_version": EdenicSensorDescription(
         key="current_sw_version",
-        name="Firmware",
+        translation_key="current_sw_version",
         icon="mdi:chip",
         entity_category=EntityCategory.DIAGNOSTIC,
         source="telemetry",
@@ -92,7 +99,7 @@ TELEMETRY_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
 
 LAST_READING_DESCRIPTION = EdenicSensorDescription(
     key="last_reading",
-    name="Last reading",
+    translation_key="last_reading",
     device_class=SensorDeviceClass.TIMESTAMP,
     icon="mdi:clock-outline",
     entity_category=EntityCategory.DIAGNOSTIC,
@@ -104,7 +111,7 @@ LAST_READING_DESCRIPTION = EdenicSensorDescription(
 SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     "setting.device_mode": EdenicSensorDescription(
         key="setting_device_mode",
-        name="Mode",
+        translation_key="setting_device_mode",
         icon="mdi:cog",
         entity_category=EntityCategory.DIAGNOSTIC,
         source="setting",
@@ -113,7 +120,7 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.ph_high_alarm": EdenicSensorDescription(
         key="setting_ph_high_alarm",
-        name="pH high alarm setpoint",
+        translation_key="setting_ph_high_alarm",
         device_class=SensorDeviceClass.PH,
         entity_category=EntityCategory.DIAGNOSTIC,
         source="setting",
@@ -122,7 +129,7 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.ph_low_alarm": EdenicSensorDescription(
         key="setting_ph_low_alarm",
-        name="pH low alarm setpoint",
+        translation_key="setting_ph_low_alarm",
         device_class=SensorDeviceClass.PH,
         entity_category=EntityCategory.DIAGNOSTIC,
         source="setting",
@@ -131,8 +138,9 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.ec_high_alarm": EdenicSensorDescription(
         key="setting_ec_high_alarm",
-        name="EC high alarm setpoint",
-        native_unit_of_measurement="mS/cm",
+        translation_key="setting_ec_high_alarm",
+        device_class=SensorDeviceClass.CONDUCTIVITY,
+        native_unit_of_measurement=UnitOfConductivity.MILLISIEMENS_PER_CM,
         icon="mdi:flash-alert",
         entity_category=EntityCategory.DIAGNOSTIC,
         source="setting",
@@ -141,8 +149,9 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.ec_low_alarm": EdenicSensorDescription(
         key="setting_ec_low_alarm",
-        name="EC low alarm setpoint",
-        native_unit_of_measurement="mS/cm",
+        translation_key="setting_ec_low_alarm",
+        device_class=SensorDeviceClass.CONDUCTIVITY,
+        native_unit_of_measurement=UnitOfConductivity.MILLISIEMENS_PER_CM,
         icon="mdi:flash-alert-outline",
         entity_category=EntityCategory.DIAGNOSTIC,
         source="setting",
@@ -151,7 +160,7 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.temp_high_alarm": EdenicSensorDescription(
         key="setting_temp_high_alarm",
-        name="Temperature high alarm setpoint",
+        translation_key="setting_temp_high_alarm",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -161,7 +170,7 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.temp_low_alarm": EdenicSensorDescription(
         key="setting_temp_low_alarm",
-        name="Temperature low alarm setpoint",
+        translation_key="setting_temp_low_alarm",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -171,7 +180,7 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.ph_setpoint": EdenicSensorDescription(
         key="setting_ph_setpoint",
-        name="pH setpoint",
+        translation_key="setting_ph_setpoint",
         device_class=SensorDeviceClass.PH,
         entity_category=EntityCategory.DIAGNOSTIC,
         source="setting",
@@ -180,8 +189,9 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.ec_setpoint": EdenicSensorDescription(
         key="setting_ec_setpoint",
-        name="EC setpoint",
-        native_unit_of_measurement="mS/cm",
+        translation_key="setting_ec_setpoint",
+        device_class=SensorDeviceClass.CONDUCTIVITY,
+        native_unit_of_measurement=UnitOfConductivity.MILLISIEMENS_PER_CM,
         icon="mdi:flash",
         entity_category=EntityCategory.DIAGNOSTIC,
         source="setting",
@@ -190,7 +200,7 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.temp_setpoint": EdenicSensorDescription(
         key="setting_temp_setpoint",
-        name="Temperature setpoint",
+        translation_key="setting_temp_setpoint",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -200,7 +210,7 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.dose_count_ec_hour_limit": EdenicSensorDescription(
         key="setting_dose_count_ec_hour_limit",
-        name="EC hourly dose limit",
+        translation_key="setting_dose_count_ec_hour_limit",
         icon="mdi:counter",
         entity_category=EntityCategory.DIAGNOSTIC,
         source="setting",
@@ -209,7 +219,7 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.dose_count_ph_hour_limit": EdenicSensorDescription(
         key="setting_dose_count_ph_hour_limit",
-        name="pH hourly dose limit",
+        translation_key="setting_dose_count_ph_hour_limit",
         icon="mdi:counter",
         entity_category=EntityCategory.DIAGNOSTIC,
         source="setting",
@@ -218,7 +228,7 @@ SETTING_DESCRIPTIONS: dict[str, EdenicSensorDescription] = {
     ),
     "setting.alarm_detent_secs": EdenicSensorDescription(
         key="setting_alarm_detent_secs",
-        name="Alarm delay",
+        translation_key="setting_alarm_detent_secs",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -324,12 +334,15 @@ class EdenicSensorEntity(EdenicEntity, SensorEntity):
         self.entity_description = description
 
     @property
-    def native_value(self) -> Any:
+    def native_value(self) -> float | int | str | datetime | None:
         """Return the sensor value."""
         data = self.device_data
         if data is None:
             return None
-        return self.entity_description.value_fn(data)
+        val = self.entity_description.value_fn(data)
+        if self.entity_description.device_class == SensorDeviceClass.TIMESTAMP:
+            return val if isinstance(val, datetime) else None
+        return val
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:

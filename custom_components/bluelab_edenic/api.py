@@ -81,7 +81,12 @@ class EdenicApiClient:
                         raise EdenicApiError(
                             f"Edenic API error {response.status} for {path}: {text}"
                         )
-                    return await response.json(content_type=None)
+                    try:
+                        return await response.json(content_type=None)
+                    except (ValueError, TypeError) as err:
+                        raise EdenicApiError(
+                            f"Invalid JSON response from Edenic API ({path}): {err}"
+                        ) from err
         except (EdenicApiError,):
             raise
         except TimeoutError as err:

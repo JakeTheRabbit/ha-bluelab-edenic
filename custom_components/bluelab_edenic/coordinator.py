@@ -46,11 +46,11 @@ class EdenicDataUpdateCoordinator(DataUpdateCoordinator[dict[str, EdenicDeviceDa
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=entry,
             name=DOMAIN,
             update_interval=timedelta(seconds=scan_interval),
         )
         self.client = client
-        self.config_entry = entry
         self.include_empty_devices: bool = entry.options.get(
             CONF_INCLUDE_EMPTY_DEVICES, False
         )
@@ -72,6 +72,9 @@ class EdenicDataUpdateCoordinator(DataUpdateCoordinator[dict[str, EdenicDeviceDa
 
         result: dict[str, EdenicDeviceData] = {}
         previous = self.data or {}
+        succeeded = 0
+        failed = 0
+        last_error: Exception | None = None
 
         for raw_device in self._cached_devices:
             device_id = str(raw_device["id"])
@@ -82,7 +85,9 @@ class EdenicDataUpdateCoordinator(DataUpdateCoordinator[dict[str, EdenicDeviceDa
                 raise ConfigEntryAuthFailed(
                     "Edenic API key is invalid or expired"
                 ) from err
-            except EdenicRateLimitError:
+            except EdenicRateLimitError as err:
+                failed += 1
+                last_error = err
                 _LOGGER.warning(
                     "Rate limit hit for Edenic device %s; keeping previous data",
                     device_id,
@@ -91,6 +96,8 @@ class EdenicDataUpdateCoordinator(DataUpdateCoordinator[dict[str, EdenicDeviceDa
                     result[device_id] = previous[device_id]
                 continue
             except (EdenicConnectionError, EdenicApiError) as err:
+                failed += 1
+                last_error = err
                 _LOGGER.warning(
                     "Error updating Edenic device %s: %s", device_id, err
                 )
@@ -98,8 +105,14 @@ class EdenicDataUpdateCoordinator(DataUpdateCoordinator[dict[str, EdenicDeviceDa
                     result[device_id] = previous[device_id]
                 continue
 
+            succeeded += 1
             snapshot = parse_device_snapshot(raw_device, raw_telemetry, raw_attributes)
             if snapshot.has_data or self.include_empty_devices:
                 result[device_id] = snapshot
+
+        if self._cached_devices and succeeded == 0:
+            raise UpdateFailed(
+                f"Failed to update all {failed} Edenic device(s): {last_error}"
+            ) from last_error
 
         return result

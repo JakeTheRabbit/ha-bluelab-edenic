@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import EdenicApiClient
-from .const import CONF_API_KEY, CONF_ORG_ID, DOMAIN, PLATFORMS
+from .const import CONF_API_KEY, CONF_ORG_ID, PLATFORMS
 from .coordinator import EdenicDataUpdateCoordinator
 
 type EdenicConfigEntry = ConfigEntry[EdenicDataUpdateCoordinator]
@@ -26,7 +26,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: EdenicConfigEntry) -> bo
     await coordinator.async_config_entry_first_refresh()
 
     entry.runtime_data = coordinator
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
@@ -42,7 +41,4 @@ async def _async_options_updated(
 
 async def async_unload_entry(hass: HomeAssistant, entry: EdenicConfigEntry) -> bool:
     """Unload a Bluelab Edenic config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if unload_ok:
-        hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
-    return unload_ok
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

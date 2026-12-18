@@ -17,7 +17,10 @@ TO_REDACT = {
     "organizationId",
     "userId",
     "Authorization",
+    "title",
 }
+
+TO_REDACT_RAW_DEVICE = TO_REDACT | {"name"}
 
 
 async def async_get_config_entry_diagnostics(
@@ -37,7 +40,7 @@ async def async_get_config_entry_diagnostics(
                 "last_reading": dev.last_reading.isoformat() if dev.last_reading else None,
                 "alarms": dev.alarms,
                 "settings": dev.settings,
-                "raw_device": dev.raw_device,
+                "raw_device": async_redact_data(dev.raw_device, TO_REDACT_RAW_DEVICE),
             }
 
     return async_redact_data(

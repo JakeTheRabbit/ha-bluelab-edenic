@@ -49,8 +49,6 @@ class BluelabEdenicConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    _reauth_entry: ConfigEntry | None = None
-
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -104,9 +102,6 @@ class BluelabEdenicConfigFlow(ConfigFlow, domain=DOMAIN):
         self, entry_data: Mapping[str, Any]
     ) -> ConfigFlowResult:
         """Handle re-authentication when the Edenic API key expires."""
-        self._reauth_entry = self.hass.config_entries.async_get_entry(
-            self.context["entry_id"]
-        )
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
@@ -114,9 +109,10 @@ class BluelabEdenicConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Prompt user for a new Edenic API key."""
         errors: dict[str, str] = {}
+        reauth_entry = self._get_reauth_entry()
 
-        if user_input is not None and self._reauth_entry is not None:
-            org_id = self._reauth_entry.data[CONF_ORG_ID]
+        if user_input is not None:
+            org_id = reauth_entry.data[CONF_ORG_ID]
             api_key = user_input[CONF_API_KEY].strip()
 
             session = async_get_clientsession(self.hass)
@@ -133,11 +129,8 @@ class BluelabEdenicConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "unknown"
             else:
                 return self.async_update_reload_and_abort(
-                    self._reauth_entry,
-                    data={
-                        CONF_ORG_ID: org_id,
-                        CONF_API_KEY: api_key,
-                    },
+                    reauth_entry,
+                    data_updates={CONF_API_KEY: api_key},
                 )
 
         return self.async_show_form(
@@ -150,27 +143,23 @@ class BluelabEdenicConfigFlow(ConfigFlow, domain=DOMAIN):
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """Return the options flow handler."""
-        return BluelabEdenicOptionsFlowHandler(config_entry)
+        return BluelabEdenicOptionsFlowHandler()
 
 
 class BluelabEdenicOptionsFlowHandler(OptionsFlow):
     """Handle options for Bluelab Edenic."""
-
-    def __init__(self, config_entry: ConfigEntry) -> None:
-        """Initialize options flow."""
-        self._config_entry = config_entry
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Manage the integration options."""
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            return self.async_create_entry(data=user_input)
 
-        current_interval = self._config_entry.options.get(
+        current_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
         )
-        include_empty = self._config_entry.options.get(
+        include_empty = self.config_entry.options.get(
             CONF_INCLUDE_EMPTY_DEVICES, False
         )
 

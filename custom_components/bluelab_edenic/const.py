@@ -7,9 +7,6 @@ from homeassistant.const import Platform
 DOMAIN = "bluelab_edenic"
 MANUFACTURER = "Bluelab"
 
-API_BASE_URL = "https://api.edenic.io/api/v1"
-API_TIMEOUT = 20
-
 CONF_ORG_ID = "organization_id"
 CONF_API_KEY = "api_key"
 CONF_SCAN_INTERVAL = "scan_interval"

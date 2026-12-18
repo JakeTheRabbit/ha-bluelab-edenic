@@ -42,5 +42,119 @@
         }
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "ph": {
+        "name": "pH"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "electrical_conductivity": {
+        "name": "EC"
+      },
+      "current_sw_version": {
+        "name": "Firmware"
+      },
+      "last_reading": {
+        "name": "Last reading"
+      },
+      "setting_device_mode": {
+        "name": "Mode"
+      },
+      "setting_ph_high_alarm": {
+        "name": "pH high alarm setpoint"
+      },
+      "setting_ph_low_alarm": {
+        "name": "pH low alarm setpoint"
+      },
+      "setting_ec_high_alarm": {
+        "name": "EC high alarm setpoint"
+      },
+      "setting_ec_low_alarm": {
+        "name": "EC low alarm setpoint"
+      },
+      "setting_temp_high_alarm": {
+        "name": "Temperature high alarm setpoint"
+      },
+      "setting_temp_low_alarm": {
+        "name": "Temperature low alarm setpoint"
+      },
+      "setting_ph_setpoint": {
+        "name": "pH setpoint"
+      },
+      "setting_ec_setpoint": {
+        "name": "EC setpoint"
+      },
+      "setting_temp_setpoint": {
+        "name": "Temperature setpoint"
+      },
+      "setting_dose_count_ec_hour_limit": {
+        "name": "EC hourly dose limit"
+      },
+      "setting_dose_count_ph_hour_limit": {
+        "name": "pH hourly dose limit"
+      },
+      "setting_alarm_detent_secs": {
+        "name": "Alarm delay"
+      }
+    },
+    "binary_sensor": {
+      "alarm_calibration_required": {
+        "name": "Calibration required"
+      },
+      "alarm_ph_high": {
+        "name": "pH high alarm"
+      },
+      "alarm_ph_low": {
+        "name": "pH low alarm"
+      },
+      "alarm_ec_high": {
+        "name": "EC high alarm"
+      },
+      "alarm_ec_low": {
+        "name": "EC low alarm"
+      },
+      "alarm_temp_high": {
+        "name": "Temperature high alarm"
+      },
+      "alarm_temp_low": {
+        "name": "Temperature low alarm"
+      },
+      "alarm_pod_change_lockout": {
+        "name": "Pod change lockout"
+      },
+      "alarm_ineffective_control_lockout": {
+        "name": "Ineffective control lockout"
+      },
+      "alarm_low_ec_lockout": {
+        "name": "Low EC lockout"
+      },
+      "alarm_other_lockout": {
+        "name": "Other lockout"
+      },
+      "alarm_normally_closed_lockout": {
+        "name": "External NC lockout"
+      },
+      "alarm_normally_open_lockout": {
+        "name": "External NO lockout"
+      },
+      "alarm_ec_range_lockout": {
+        "name": "EC range lockout"
+      },
+      "alarm_ph_range_lockout": {
+        "name": "pH range lockout"
+      },
+      "setting_alarms": {
+        "name": "Alarms enabled"
+      },
+      "setting_dosecount_limits_enabled": {
+        "name": "Dose count limits enabled"
+      },
+      "setting_dosecount_alarm_enabled": {
+        "name": "Dose count alarm enabled"
+      }
+    }
   }
 }

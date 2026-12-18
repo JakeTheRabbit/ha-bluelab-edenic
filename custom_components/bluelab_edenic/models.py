@@ -47,6 +47,32 @@ def _unwrap_telemetry_value(raw_val: Any) -> tuple[Any, str | None]:
     return raw_val, None
 
 
+def _parse_bool_attribute(raw_val: Any) -> bool:
+    """Parse an Edenic boolean attribute value, unwrapping dicts and string booleans."""
+    if isinstance(raw_val, dict) and "value" in raw_val:
+        raw_val = raw_val["value"]
+    elif isinstance(raw_val, str) and raw_val.startswith("{") and raw_val.endswith("}"):
+        try:
+            parsed = json.loads(raw_val)
+            if isinstance(parsed, dict) and "value" in parsed:
+                raw_val = parsed["value"]
+        except (ValueError, TypeError):
+            pass
+
+    if isinstance(raw_val, bool):
+        return raw_val
+    if isinstance(raw_val, (int, float)):
+        return raw_val != 0
+    if isinstance(raw_val, str):
+        normalized = raw_val.strip().lower()
+        if normalized in ("true", "1", "yes", "on"):
+            return True
+        if normalized in ("false", "0", "no", "off", ""):
+            return False
+        return False
+    return False
+
+
 def parse_device_snapshot(
     raw_device: dict[str, Any],
     raw_telemetry: dict[str, list[dict[str, Any]]],
@@ -89,7 +115,7 @@ def parse_device_snapshot(
         attrs_by_key[key] = attr
         raw_val = attr.get("value")
         if key.startswith("alarm."):
-            alarms[key] = bool(raw_val)
+            alarms[key] = _parse_bool_attribute(raw_val)
         elif key.startswith("setting."):
             if isinstance(raw_val, dict) and "value" in raw_val:
                 settings[key] = raw_val["value"]
