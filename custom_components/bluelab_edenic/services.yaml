@@ -19,17 +19,17 @@ get_history:
           unit_of_measurement: seconds
           mode: box
     aggregation:
-      default: AVG
+      default: avg
       selector:
         select:
           translation_key: aggregation
           options:
-            - AVG
-            - MIN
-            - MAX
-            - SUM
-            - COUNT
-            - NONE
+            - avg
+            - min
+            - max
+            - sum
+            - count
+            - none
     measurements:
       default:
         - ph

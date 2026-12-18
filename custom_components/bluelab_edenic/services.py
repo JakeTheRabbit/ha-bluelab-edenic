@@ -53,7 +53,7 @@ ATTR_DAYS = "days"
 MAX_POINTS = 500
 MIN_INTERVAL_MS = 60_000
 HOUR_MS = 3_600_000
-AGGREGATIONS = ["AVG", "MIN", "MAX", "SUM", "COUNT", "NONE"]
+AGGREGATIONS = ["avg", "min", "max", "sum", "count", "none"]
 
 GET_HISTORY_SCHEMA = vol.Schema(
     {
@@ -61,7 +61,9 @@ GET_HISTORY_SCHEMA = vol.Schema(
         vol.Optional(ATTR_START): cv.datetime,
         vol.Optional(ATTR_END): cv.datetime,
         vol.Optional(ATTR_INTERVAL): vol.All(vol.Coerce(int), vol.Range(min=1)),
-        vol.Optional(ATTR_AGGREGATION, default="AVG"): vol.In(AGGREGATIONS),
+        vol.Optional(ATTR_AGGREGATION, default="avg"): vol.All(
+            vol.Lower, vol.In(AGGREGATIONS)
+        ),
         vol.Optional(ATTR_MEASUREMENTS, default=list(MEASUREMENTS)): vol.All(
             cv.ensure_list, [vol.In(MEASUREMENTS)]
         ),
@@ -139,7 +141,7 @@ async def _async_get_history(call: ServiceCall) -> ServiceResponse:
             start_ms,
             end_ms,
             interval_ms,
-            call.data[ATTR_AGGREGATION],
+            call.data[ATTR_AGGREGATION].upper(),
         )
     except EdenicApiError as err:
         raise HomeAssistantError(

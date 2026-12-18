@@ -345,12 +345,12 @@
     },
     "aggregation": {
       "options": {
-        "AVG": "Average",
-        "MIN": "Minimum",
-        "MAX": "Maximum",
-        "SUM": "Sum",
-        "COUNT": "Count",
-        "NONE": "Raw (last 2 hours only)"
+        "avg": "Average",
+        "min": "Minimum",
+        "max": "Maximum",
+        "sum": "Sum",
+        "count": "Count",
+        "none": "Raw (last 2 hours only)"
       }
     }
   },

@@ -163,7 +163,7 @@ async def test_get_history_action(
         blocking=True,
         return_response=True,
     )
-    assert response["aggregation"] == "AVG"
+    assert response["aggregation"] == "avg"
     assert response["interval_seconds"] >= 60
     assert len(response["ph"]) == 1
     assert response["ph"][0]["value"] == 6.13
