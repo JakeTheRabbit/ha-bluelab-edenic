@@ -40,6 +40,12 @@ async def async_get_config_entry_diagnostics(
                 "last_reading": dev.last_reading.isoformat() if dev.last_reading else None,
                 "alarms": dev.alarms,
                 "settings": dev.settings,
+                "probe_status": dev.telemetry_status,
+                "targets": coordinator.targets.get(device_id, {}),
+                "dosing_runtime": {
+                    event: {**info, "last_on": info["last_on"].isoformat() if info.get("last_on") else None}
+                    for event, info in coordinator.runtime.get(device_id, {}).items()
+                },
                 "raw_device": async_redact_data(dev.raw_device, TO_REDACT_RAW_DEVICE),
             }
 

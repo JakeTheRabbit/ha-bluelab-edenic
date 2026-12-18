@@ -1,0 +1,90 @@
+blueprint:
+  name: Bluelab - notify when a reading leaves its target range
+  description: >-
+    Sends a notification when pH, EC or temperature on a Bluelab device moves
+    outside the target range set on the device page, when it recovers, and when
+    the device stops reporting.
+  domain: automation
+  source_url: https://github.com/JakeTheRabbit/ha-bluelab-edenic/blob/main/blueprints/automation/bluelab_edenic/notify_out_of_range.yaml
+  input:
+    bluelab_device:
+      name: Bluelab device
+      selector:
+        device:
+          integration: bluelab_edenic
+    notify_device:
+      name: Phone to notify
+      description: A device running the Home Assistant Companion app.
+      selector:
+        device:
+          integration: mobile_app
+    notify_recovery:
+      name: Also notify when back in range
+      default: true
+      selector:
+        boolean:
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: device
+    domain: bluelab_edenic
+    device_id: !input bluelab_device
+    type: ph_out_of_range
+    id: out
+  - trigger: device
+    domain: bluelab_edenic
+    device_id: !input bluelab_device
+    type: electrical_conductivity_out_of_range
+    id: out
+  - trigger: device
+    domain: bluelab_edenic
+    device_id: !input bluelab_device
+    type: temperature_out_of_range
+    id: out
+  - trigger: device
+    domain: bluelab_edenic
+    device_id: !input bluelab_device
+    type: ph_back_in_range
+    id: back
+  - trigger: device
+    domain: bluelab_edenic
+    device_id: !input bluelab_device
+    type: electrical_conductivity_back_in_range
+    id: back
+  - trigger: device
+    domain: bluelab_edenic
+    device_id: !input bluelab_device
+    type: temperature_back_in_range
+    id: back
+  - trigger: device
+    domain: bluelab_edenic
+    device_id: !input bluelab_device
+    type: offline
+    id: offline
+
+variables:
+  recovery: !input notify_recovery
+  device_name: "{{ device_attr(trigger.event.data.device_id, 'name_by_user') or device_attr(trigger.event.data.device_id, 'name') }}"
+  measurement: >-
+    {% set t = trigger.event.data.type %}
+    {{ 'pH' if t.startswith('ph_') else 'EC' if t.startswith('electrical_conductivity') else 'Temperature' if t.startswith('temperature') else '' }}
+
+conditions:
+  - condition: template
+    value_template: "{{ trigger.id != 'back' or recovery }}"
+
+actions:
+  - device_id: !input notify_device
+    domain: mobile_app
+    type: notify
+    title: "{{ device_name }}"
+    message: >-
+      {% if trigger.id == 'out' %}
+        {{ measurement }} is {{ 'below' if trigger.event.data.direction == 'low' else 'above' }} its target range.
+      {% elif trigger.id == 'back' %}
+        {{ measurement }} is back in range.
+      {% else %}
+        Stopped reporting readings.
+      {% endif %}

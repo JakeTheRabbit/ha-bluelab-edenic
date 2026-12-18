@@ -1,0 +1,61 @@
+get_history:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bluelab_edenic
+    start:
+      selector:
+        datetime:
+    end:
+      selector:
+        datetime:
+    interval:
+      selector:
+        number:
+          min: 60
+          max: 2592000
+          unit_of_measurement: seconds
+          mode: box
+    aggregation:
+      default: AVG
+      selector:
+        select:
+          translation_key: aggregation
+          options:
+            - AVG
+            - MIN
+            - MAX
+            - SUM
+            - COUNT
+            - NONE
+    measurements:
+      default:
+        - ph
+        - electrical_conductivity
+        - temperature
+      selector:
+        select:
+          translation_key: measurement
+          multiple: true
+          options:
+            - ph
+            - electrical_conductivity
+            - temperature
+
+import_history:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bluelab_edenic
+    days:
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 180
+          unit_of_measurement: days
+          mode: box

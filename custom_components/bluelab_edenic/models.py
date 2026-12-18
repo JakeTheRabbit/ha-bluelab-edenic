@@ -24,6 +24,14 @@ class EdenicDeviceData:
     alarms: dict[str, bool] = field(default_factory=dict)
     settings: dict[str, Any] = field(default_factory=dict)
     raw_attributes: dict[str, dict[str, Any]] = field(default_factory=dict)
+    mac: str | None = None
+    model_id: str | None = None
+
+    def reading_age(self, now: datetime) -> float | None:
+        """Return seconds since the newest reading, or None if unknown."""
+        if self.last_reading is None:
+            return None
+        return (now - self.last_reading).total_seconds()
 
     @property
     def has_data(self) -> bool:
@@ -71,6 +79,63 @@ def _parse_bool_attribute(raw_val: Any) -> bool:
             return False
         return False
     return False
+
+
+def _parse_mac(raw_name: Any) -> str | None:
+    """Extract the MAC address from an Edenic device name like '<org>__aabbccddeeff'."""
+    if not isinstance(raw_name, str) or "__" not in raw_name:
+        return None
+    suffix = raw_name.rsplit("__", 1)[1].lower()
+    if len(suffix) != 12 or any(c not in "0123456789abcdef" for c in suffix):
+        return None
+    return ":".join(suffix[i : i + 2] for i in range(0, 12, 2))
+
+
+def parse_runtime(payload: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Normalize a runtime response into {event_name: {seconds, events, last_on}}."""
+    result: dict[str, dict[str, Any]] = {}
+    for item in payload:
+        meta = item.get("metadata") or {}
+        name = meta.get("eventName")
+        if not isinstance(name, str):
+            continue
+        last_on: datetime | None = None
+        for event in item.get("events") or []:
+            if not isinstance(event, dict) or event.get("state") != "ON":
+                continue
+            when = _parse_edenic_time(event.get("time"))
+            if when is not None and (last_on is None or when > last_on):
+                last_on = when
+        result[name] = {
+            "seconds": _parse_hms(meta.get("totalRuntime")),
+            "events": int(meta.get("totalEvents") or 0),
+            "last_on": last_on,
+        }
+    return result
+
+
+def _parse_hms(raw: Any) -> int:
+    """Parse 'hh:mm:ss' into seconds (0 when missing or malformed)."""
+    if not isinstance(raw, str):
+        return 0
+    try:
+        hours, minutes, seconds = (int(float(part)) for part in raw.split(":"))
+    except ValueError:
+        return 0
+    return hours * 3600 + minutes * 60 + seconds
+
+
+def _parse_edenic_time(raw: Any) -> datetime | None:
+    """Parse an Edenic event time ('2026-02-25T22:16:33.919', UTC) into a datetime."""
+    if not isinstance(raw, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
 
 
 def parse_device_snapshot(
@@ -143,6 +208,9 @@ def parse_device_snapshot(
     else:
         model = "Bluelab Edenic Device"
 
+    mac = _parse_mac(raw_device.get("name"))
+    model_id = str(model_raw) if model_raw and str(model_raw).lower() != "model" else None
+
     sw_version = (
         str(telemetry["current_sw_version"])
         if telemetry.get("current_sw_version") is not None
@@ -168,4 +236,6 @@ def parse_device_snapshot(
         alarms=alarms,
         settings=settings,
         raw_attributes=attrs_by_key,
+        mac=mac,
+        model_id=model_id,
     )

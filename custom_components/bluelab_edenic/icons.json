@@ -1,0 +1,310 @@
+{
+  "entity": {
+    "sensor": {
+      "ph": {
+        "default": "mdi:ph"
+      },
+      "electrical_conductivity": {
+        "default": "mdi:flash-triangle-outline"
+      },
+      "temperature": {
+        "default": "mdi:thermometer-water"
+      },
+      "current_sw_version": {
+        "default": "mdi:chip"
+      },
+      "last_reading": {
+        "default": "mdi:clock-check-outline"
+      },
+      "conductivity_factor": {
+        "default": "mdi:flash-triangle-outline"
+      },
+      "tds_500": {
+        "default": "mdi:water-opacity"
+      },
+      "tds_700": {
+        "default": "mdi:water-opacity"
+      },
+      "setting_device_mode": {
+        "default": "mdi:cog",
+        "state": {
+          "monitor": "mdi:eye-outline",
+          "control": "mdi:tune-variant"
+        }
+      },
+      "ph_status": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "low": "mdi:arrow-down-bold-circle-outline",
+          "high": "mdi:arrow-up-bold-circle-outline",
+          "ok": "mdi:check-circle-outline"
+        }
+      },
+      "ph_probe": {
+        "default": "mdi:test-tube",
+        "state": {
+          "over_range": "mdi:test-tube-off",
+          "under_range": "mdi:test-tube-off"
+        }
+      },
+      "electrical_conductivity_status": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "low": "mdi:arrow-down-bold-circle-outline",
+          "high": "mdi:arrow-up-bold-circle-outline",
+          "ok": "mdi:check-circle-outline"
+        }
+      },
+      "electrical_conductivity_probe": {
+        "default": "mdi:test-tube",
+        "state": {
+          "over_range": "mdi:test-tube-off",
+          "under_range": "mdi:test-tube-off"
+        }
+      },
+      "temperature_status": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "low": "mdi:arrow-down-bold-circle-outline",
+          "high": "mdi:arrow-up-bold-circle-outline",
+          "ok": "mdi:check-circle-outline"
+        }
+      },
+      "temperature_probe": {
+        "default": "mdi:test-tube",
+        "state": {
+          "over_range": "mdi:test-tube-off",
+          "under_range": "mdi:test-tube-off"
+        }
+      },
+      "setting_ph_high_alarm": {
+        "default": "mdi:bell-cog-outline"
+      },
+      "setting_ph_low_alarm": {
+        "default": "mdi:bell-cog-outline"
+      },
+      "setting_ec_high_alarm": {
+        "default": "mdi:bell-cog-outline"
+      },
+      "setting_ec_low_alarm": {
+        "default": "mdi:bell-cog-outline"
+      },
+      "setting_temp_high_alarm": {
+        "default": "mdi:bell-cog-outline"
+      },
+      "setting_temp_low_alarm": {
+        "default": "mdi:bell-cog-outline"
+      },
+      "setting_ph_setpoint": {
+        "default": "mdi:target"
+      },
+      "setting_ec_setpoint": {
+        "default": "mdi:target"
+      },
+      "setting_temp_setpoint": {
+        "default": "mdi:target"
+      },
+      "setting_dose_count_ec_hour_limit": {
+        "default": "mdi:counter"
+      },
+      "setting_dose_count_ph_hour_limit": {
+        "default": "mdi:counter"
+      },
+      "setting_alarm_detent_secs": {
+        "default": "mdi:timer-sand"
+      },
+      "ph_dosing_active_runtime_today": {
+        "default": "mdi:timer-outline"
+      },
+      "ph_dosing_active_last_run": {
+        "default": "mdi:history"
+      },
+      "ec_dosing_active_runtime_today": {
+        "default": "mdi:timer-outline"
+      },
+      "ec_dosing_active_last_run": {
+        "default": "mdi:history"
+      },
+      "temp_dosing_active_runtime_today": {
+        "default": "mdi:timer-outline"
+      },
+      "temp_dosing_active_last_run": {
+        "default": "mdi:history"
+      },
+      "irrigation_active_runtime_today": {
+        "default": "mdi:timer-outline"
+      },
+      "irrigation_active_last_run": {
+        "default": "mdi:history"
+      },
+      "watering_active_runtime_today": {
+        "default": "mdi:timer-outline"
+      },
+      "watering_active_last_run": {
+        "default": "mdi:history"
+      },
+      "station1_active_runtime_today": {
+        "default": "mdi:timer-outline"
+      },
+      "station1_active_last_run": {
+        "default": "mdi:history"
+      },
+      "station2_active_runtime_today": {
+        "default": "mdi:timer-outline"
+      },
+      "station2_active_last_run": {
+        "default": "mdi:history"
+      },
+      "station3_active_runtime_today": {
+        "default": "mdi:timer-outline"
+      },
+      "station3_active_last_run": {
+        "default": "mdi:history"
+      },
+      "station4_active_runtime_today": {
+        "default": "mdi:timer-outline"
+      },
+      "station4_active_last_run": {
+        "default": "mdi:history"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "default": "mdi:cloud-check-outline",
+        "state": {
+          "off": "mdi:cloud-off-outline"
+        }
+      },
+      "needs_attention": {
+        "default": "mdi:check-decagram",
+        "state": {
+          "on": "mdi:alert-decagram"
+        }
+      },
+      "alarm_calibration_required": {
+        "default": "mdi:tune",
+        "state": {
+          "on": "mdi:tune-variant"
+        }
+      },
+      "setting_alarms": {
+        "default": "mdi:bell-off-outline",
+        "state": {
+          "on": "mdi:bell-ring-outline"
+        }
+      },
+      "alarm_ph_high": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_ph_low": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_ec_high": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_ec_low": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_temp_high": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_temp_low": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_pod_change_lockout": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_ineffective_control_lockout": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_low_ec_lockout": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_other_lockout": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_normally_closed_lockout": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_normally_open_lockout": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_ec_range_lockout": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "alarm_ph_range_lockout": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      }
+    },
+    "number": {
+      "ph_target_low": {
+        "default": "mdi:arrow-collapse-down"
+      },
+      "ph_target_high": {
+        "default": "mdi:arrow-collapse-up"
+      },
+      "electrical_conductivity_target_low": {
+        "default": "mdi:arrow-collapse-down"
+      },
+      "electrical_conductivity_target_high": {
+        "default": "mdi:arrow-collapse-up"
+      },
+      "temperature_target_low": {
+        "default": "mdi:arrow-collapse-down"
+      },
+      "temperature_target_high": {
+        "default": "mdi:arrow-collapse-up"
+      }
+    }
+  },
+  "services": {
+    "get_history": {
+      "service": "mdi:chart-line"
+    },
+    "import_history": {
+      "service": "mdi:database-import"
+    }
+  }
+}

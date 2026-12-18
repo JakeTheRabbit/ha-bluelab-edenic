@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
@@ -12,11 +13,13 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import EdenicConfigEntry
-from .coordinator import EdenicDataUpdateCoordinator, EdenicDeviceData
+from .const import MEASUREMENTS
+from .coordinator import RANGE_OK, EdenicDataUpdateCoordinator
 from .entity import EdenicEntity
+from .models import EdenicDeviceData
 
 
 def _humanize_key(raw_key: str) -> str:
@@ -25,14 +28,15 @@ def _humanize_key(raw_key: str) -> str:
     for prefix in ("alarm.", "setting.", "state."):
         if cleaned.startswith(prefix):
             cleaned = cleaned[len(prefix) :]
-    return cleaned.replace("_", " ").strip().title()
+    return cleaned.replace("_", " ").strip().capitalize()
 
 
 @dataclass(frozen=True, kw_only=True)
 class EdenicBinarySensorDescription(BinarySensorEntityDescription):
     """Describes an Edenic binary sensor entity."""
 
-    value_fn: Callable[[EdenicDeviceData], bool | None]
+    value_fn: Callable[[EdenicDeviceData], bool | None] | None = None
+    coordinator_fn: Callable[[EdenicDataUpdateCoordinator, str], bool | None] | None = None
 
 
 ALARM_DESCRIPTIONS: dict[str, EdenicBinarySensorDescription] = {
@@ -40,7 +44,6 @@ ALARM_DESCRIPTIONS: dict[str, EdenicBinarySensorDescription] = {
         key="alarm_calibration_required",
         translation_key="alarm_calibration_required",
         device_class=BinarySensorDeviceClass.PROBLEM,
-        icon="mdi:tune",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: d.alarms.get("alarm.calibration_required"),
     ),
@@ -135,7 +138,6 @@ BOOL_SETTING_DESCRIPTIONS: dict[str, EdenicBinarySensorDescription] = {
     "setting.alarms": EdenicBinarySensorDescription(
         key="setting_alarms",
         translation_key="setting_alarms",
-        icon="mdi:bell-ring",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: bool(d.settings["setting.alarms"])
         if "setting.alarms" in d.settings
@@ -158,6 +160,37 @@ BOOL_SETTING_DESCRIPTIONS: dict[str, EdenicBinarySensorDescription] = {
         else None,
     ),
 }
+
+
+def attention_reasons(coordinator: EdenicDataUpdateCoordinator, device_id: str) -> list[str]:
+    """Return the reasons a device needs attention (empty when all is well)."""
+    data = (coordinator.data or {}).get(device_id)
+    if data is None:
+        return []
+    reasons = [key.removeprefix("alarm.") for key, on in data.alarms.items() if on]
+    for measurement in MEASUREMENTS:
+        state = coordinator.range_state(device_id, measurement)
+        if state is not None and state != RANGE_OK:
+            reasons.append(f"{measurement}_{state}")
+    if coordinator.is_online(device_id) is False:
+        reasons.append("offline")
+    return reasons
+
+
+ONLINE_DESCRIPTION = EdenicBinarySensorDescription(
+    key="online",
+    translation_key="online",
+    device_class=BinarySensorDeviceClass.CONNECTIVITY,
+    entity_category=EntityCategory.DIAGNOSTIC,
+    coordinator_fn=lambda c, dev: c.is_online(dev),
+)
+
+ATTENTION_DESCRIPTION = EdenicBinarySensorDescription(
+    key="needs_attention",
+    translation_key="needs_attention",
+    device_class=BinarySensorDeviceClass.PROBLEM,
+    coordinator_fn=lambda c, dev: bool(attention_reasons(c, dev)),
+)
 
 
 def _build_dynamic_alarm_description(key: str) -> EdenicBinarySensorDescription:
@@ -183,7 +216,7 @@ def _build_dynamic_bool_setting_description(key: str) -> EdenicBinarySensorDescr
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: EdenicConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up Bluelab Edenic binary sensors from a config entry."""
     coordinator = entry.runtime_data
@@ -196,6 +229,13 @@ async def async_setup_entry(
         new_entities: list[EdenicBinarySensorEntity] = []
 
         for device_id, device in coordinator.data.items():
+            # 0. Summary sensors
+            for desc in (ATTENTION_DESCRIPTION, ONLINE_DESCRIPTION):
+                uid = (device_id, desc.key)
+                if uid not in added:
+                    added.add(uid)
+                    new_entities.append(EdenicBinarySensorEntity(coordinator, device_id, desc))
+
             # 1. Alarm binary sensors
             for alarm_key in device.alarms:
                 desc = ALARM_DESCRIPTIONS.get(alarm_key) or _build_dynamic_alarm_description(alarm_key)
@@ -246,4 +286,16 @@ class EdenicBinarySensorEntity(EdenicEntity, BinarySensorEntity):
         data = self.device_data
         if data is None:
             return None
-        return self.entity_description.value_fn(data)
+        desc = self.entity_description
+        if desc.coordinator_fn is not None:
+            return desc.coordinator_fn(self.coordinator, self._device_id)
+        if desc.value_fn is not None:
+            return desc.value_fn(data)
+        return None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """List what needs attention on the summary sensor."""
+        if self.entity_description.key != ATTENTION_DESCRIPTION.key:
+            return None
+        return {"reasons": attention_reasons(self.coordinator, self._device_id)}

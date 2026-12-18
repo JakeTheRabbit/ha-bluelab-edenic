@@ -38,7 +38,13 @@
         "description": "Edenic enforces a rate limit of 1 telemetry request per minute per device. Keep the polling interval at 65 seconds or higher.",
         "data": {
           "scan_interval": "Polling interval (seconds)",
-          "include_empty_devices": "Include devices with no telemetry or attributes"
+          "include_empty_devices": "Include devices with no telemetry or attributes",
+          "stale_minutes": "Offline after (minutes without a reading)"
+        },
+        "data_description": {
+          "scan_interval": "Edenic allows one reading per minute per device.",
+          "stale_minutes": "The Online sensor turns off when the newest reading is older than this.",
+          "include_empty_devices": "Show devices on the account that have never reported data."
         }
       }
     }
@@ -61,7 +67,11 @@
         "name": "Last reading"
       },
       "setting_device_mode": {
-        "name": "Mode"
+        "name": "Mode",
+        "state": {
+          "monitor": "Monitor",
+          "control": "Control"
+        }
       },
       "setting_ph_high_alarm": {
         "name": "pH high alarm setpoint"
@@ -98,6 +108,117 @@
       },
       "setting_alarm_detent_secs": {
         "name": "Alarm delay"
+      },
+      "ph_status": {
+        "name": "pH status",
+        "state": {
+          "low": "Low",
+          "ok": "In range",
+          "high": "High"
+        }
+      },
+      "ph_probe": {
+        "name": "pH probe",
+        "state": {
+          "ok": "OK",
+          "over_range": "Over range",
+          "under_range": "Under range"
+        }
+      },
+      "electrical_conductivity_status": {
+        "name": "EC status",
+        "state": {
+          "low": "Low",
+          "ok": "In range",
+          "high": "High"
+        }
+      },
+      "electrical_conductivity_probe": {
+        "name": "EC probe",
+        "state": {
+          "ok": "OK",
+          "over_range": "Over range",
+          "under_range": "Under range"
+        }
+      },
+      "temperature_status": {
+        "name": "Temperature status",
+        "state": {
+          "low": "Low",
+          "ok": "In range",
+          "high": "High"
+        }
+      },
+      "temperature_probe": {
+        "name": "Temperature probe",
+        "state": {
+          "ok": "OK",
+          "over_range": "Over range",
+          "under_range": "Under range"
+        }
+      },
+      "conductivity_factor": {
+        "name": "CF"
+      },
+      "tds_500": {
+        "name": "TDS (500 scale)"
+      },
+      "tds_700": {
+        "name": "TDS (700 scale)"
+      },
+      "ph_dosing_active_runtime_today": {
+        "name": "pH dosing runtime today"
+      },
+      "ph_dosing_active_last_run": {
+        "name": "pH dosing last run"
+      },
+      "ec_dosing_active_runtime_today": {
+        "name": "EC dosing runtime today"
+      },
+      "ec_dosing_active_last_run": {
+        "name": "EC dosing last run"
+      },
+      "temp_dosing_active_runtime_today": {
+        "name": "Temperature control runtime today"
+      },
+      "temp_dosing_active_last_run": {
+        "name": "Temperature control last run"
+      },
+      "irrigation_active_runtime_today": {
+        "name": "Irrigation runtime today"
+      },
+      "irrigation_active_last_run": {
+        "name": "Irrigation last run"
+      },
+      "watering_active_runtime_today": {
+        "name": "Watering runtime today"
+      },
+      "watering_active_last_run": {
+        "name": "Watering last run"
+      },
+      "station1_active_runtime_today": {
+        "name": "Station 1 runtime today"
+      },
+      "station1_active_last_run": {
+        "name": "Station 1 last run"
+      },
+      "station2_active_runtime_today": {
+        "name": "Station 2 runtime today"
+      },
+      "station2_active_last_run": {
+        "name": "Station 2 last run"
+      },
+      "station3_active_runtime_today": {
+        "name": "Station 3 runtime today"
+      },
+      "station3_active_last_run": {
+        "name": "Station 3 last run"
+      },
+      "station4_active_runtime_today": {
+        "name": "Station 4 runtime today"
+      },
+      "station4_active_last_run": {
+        "name": "Station 4 last run"
       }
     },
     "binary_sensor": {
@@ -154,6 +275,128 @@
       },
       "setting_dosecount_alarm_enabled": {
         "name": "Dose count alarm enabled"
+      },
+      "online": {
+        "name": "Online"
+      },
+      "needs_attention": {
+        "name": "Needs attention"
+      }
+    },
+    "number": {
+      "ph_target_low": {
+        "name": "pH target low"
+      },
+      "ph_target_high": {
+        "name": "pH target high"
+      },
+      "electrical_conductivity_target_low": {
+        "name": "EC target low"
+      },
+      "electrical_conductivity_target_high": {
+        "name": "EC target high"
+      },
+      "temperature_target_low": {
+        "name": "Temperature target low"
+      },
+      "temperature_target_high": {
+        "name": "Temperature target high"
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "alarm_raised": "{entity_name} alarm raised",
+      "alarm_cleared": "{entity_name} alarm cleared",
+      "offline": "{entity_name} went offline",
+      "online": "{entity_name} came back online",
+      "ph_out_of_range": "{entity_name} pH out of range",
+      "ph_back_in_range": "{entity_name} pH back in range",
+      "electrical_conductivity_out_of_range": "{entity_name} EC out of range",
+      "electrical_conductivity_back_in_range": "{entity_name} EC back in range",
+      "temperature_out_of_range": "{entity_name} Temperature out of range",
+      "temperature_back_in_range": "{entity_name} Temperature back in range"
+    }
+  },
+  "exceptions": {
+    "invalid_target_range": {
+      "message": "The low target must not be above the high target (currently {low} – {high})."
+    },
+    "device_not_found": {
+      "message": "That device is not a loaded Bluelab Edenic device."
+    },
+    "invalid_period": {
+      "message": "The start time must be before the end time."
+    },
+    "no_sensors": {
+      "message": "This device has no pH, EC or temperature sensors to import into."
+    },
+    "api_error": {
+      "message": "Edenic API request failed: {error}"
+    }
+  },
+  "selector": {
+    "measurement": {
+      "options": {
+        "ph": "pH",
+        "electrical_conductivity": "EC",
+        "temperature": "Temperature"
+      }
+    },
+    "aggregation": {
+      "options": {
+        "AVG": "Average",
+        "MIN": "Minimum",
+        "MAX": "Maximum",
+        "SUM": "Sum",
+        "COUNT": "Count",
+        "NONE": "Raw (last 2 hours only)"
+      }
+    }
+  },
+  "services": {
+    "get_history": {
+      "name": "Get history",
+      "description": "Fetch pH, EC and temperature history for a Bluelab device from the Edenic cloud (up to 500 points per call).",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The Bluelab device."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Start of the period. Defaults to 24 hours before the end."
+        },
+        "end": {
+          "name": "End",
+          "description": "End of the period. Defaults to now."
+        },
+        "interval": {
+          "name": "Interval",
+          "description": "Seconds between points. Raised automatically to stay within 500 points."
+        },
+        "aggregation": {
+          "name": "Aggregation",
+          "description": "How readings are combined within each interval."
+        },
+        "measurements": {
+          "name": "Measurements",
+          "description": "Which measurements to return."
+        }
+      }
+    },
+    "import_history": {
+      "name": "Import history",
+      "description": "Backfill Home Assistant long-term statistics with hourly averages, minimums and maximums from the Edenic cloud. Hours Home Assistant already recorded are left untouched. Runs in the background and posts a notification when done.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The Bluelab device."
+        },
+        "days": {
+          "name": "Days",
+          "description": "How many days back to import (Edenic keeps up to 6 months)."
+        }
       }
     }
   }

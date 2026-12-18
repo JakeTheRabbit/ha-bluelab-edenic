@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, MANUFACTURER
-from .coordinator import EdenicDataUpdateCoordinator, EdenicDeviceData
+from .const import DOMAIN, EDENIC_APP_URL, MANUFACTURER
+from .coordinator import EdenicDataUpdateCoordinator
+from .models import EdenicDeviceData
 
 
 class EdenicEntity(CoordinatorEntity[EdenicDataUpdateCoordinator]):
@@ -41,11 +42,20 @@ class EdenicEntity(CoordinatorEntity[EdenicDataUpdateCoordinator]):
     def device_info(self) -> DeviceInfo:
         """Return Home Assistant DeviceInfo for this Bluelab device."""
         data = self.device_data
+        if data is None:
+            return DeviceInfo(
+                identifiers={(DOMAIN, self._device_id)},
+                manufacturer=MANUFACTURER,
+                name=f"Bluelab {self._device_id[:8]}",
+                configuration_url=EDENIC_APP_URL,
+            )
         return DeviceInfo(
             identifiers={(DOMAIN, self._device_id)},
+            connections={(CONNECTION_NETWORK_MAC, data.mac)} if data.mac else set(),
             manufacturer=MANUFACTURER,
-            name=data.name if data else f"Bluelab {self._device_id[:8]}",
-            model=data.model if data else "Bluelab Edenic Device",
-            sw_version=data.sw_version if data else None,
-            configuration_url="https://app.edenic.io",
+            name=data.name,
+            model=data.model,
+            model_id=data.model_id,
+            sw_version=data.sw_version,
+            configuration_url=EDENIC_APP_URL,
         )

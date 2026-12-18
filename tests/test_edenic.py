@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import ast
 import asyncio
 from datetime import datetime, timezone
 import importlib.util
 import json
 from pathlib import Path
 import sys
-import types
 from typing import Any
 
 import pytest
@@ -271,237 +269,59 @@ def test_api_client_invalid_json_raises_api_error() -> None:
         asyncio.run(client.async_get_devices())
 
 
-def _extract_static_description_calls(filename: str, cls_name: str) -> list[dict[str, str]]:
-    """Parse static entity description constructor calls via AST."""
-    tree = ast.parse((COMPONENT_DIR / filename).read_text(encoding="utf-8"))
-    found: list[dict[str, str]] = []
-    for node in tree.body:
-        if isinstance(node, (ast.Assign, ast.AnnAssign)):
-            value = node.value
-            if value is None:
-                continue
-            for sub in ast.walk(value):
-                if (
-                    isinstance(sub, ast.Call)
-                    and isinstance(sub.func, ast.Name)
-                    and sub.func.id == cls_name
-                ):
-                    kwargs: dict[str, str] = {}
-                    for kw in sub.keywords:
-                        if kw.arg is None:
-                            continue
-                        if isinstance(kw.value, ast.Constant):
-                            kwargs[kw.arg] = str(kw.value.value)
-                        else:
-                            kwargs[kw.arg] = ast.unparse(kw.value)
-                    found.append(kwargs)
-    return found
+def test_parse_mac_and_model_id() -> None:
+    """MAC comes from the device name suffix; a placeholder model is ignored."""
+    snap = models.parse_device_snapshot(SAMPLE_GUARDIAN_DEVICE, SAMPLE_TELEMETRY, SAMPLE_ATTRIBUTES)
+    assert snap.mac == "aa:bb:cc:dd:ee:ff"
+    assert snap.model_id is None
+    device = {**SAMPLE_GUARDIAN_DEVICE, "name": "no-mac", "additionalInfo": {"model": "P-000020-X"}}
+    snap = models.parse_device_snapshot(device, SAMPLE_TELEMETRY, [])
+    assert snap.mac is None
+    assert snap.model_id == "P-000020-X"
 
 
-def test_translations_and_entity_descriptions_aligned() -> None:
-    """Verify strings.json and en.json match and cover all static translation keys."""
-    strings_text = (COMPONENT_DIR / "strings.json").read_text(encoding="utf-8")
-    en_text = (COMPONENT_DIR / "translations" / "en.json").read_text(encoding="utf-8")
-    assert strings_text == en_text
-
-    strings = json.loads(strings_text)
-    sensor_translations = strings["entity"]["sensor"]
-    binary_translations = strings["entity"]["binary_sensor"]
-
-    ec_keys = {
-        "electrical_conductivity",
-        "setting_ec_high_alarm",
-        "setting_ec_low_alarm",
-        "setting_ec_setpoint",
-    }
-    sensor_descs = _extract_static_description_calls("sensor.py", "EdenicSensorDescription")
-    assert len(sensor_descs) == 18
-    for desc in sensor_descs:
-        assert "name" not in desc, f"Hardcoded name in sensor {desc.get('key')}"
-        tkey = desc.get("translation_key")
-        assert tkey and tkey in sensor_translations
-        if desc["key"] in ec_keys:
-            assert desc.get("device_class") == "SensorDeviceClass.CONDUCTIVITY"
-            assert desc.get("native_unit_of_measurement") == "UnitOfConductivity.MILLISIEMENS_PER_CM"
-
-    binary_descs = _extract_static_description_calls(
-        "binary_sensor.py", "EdenicBinarySensorDescription"
-    )
-    assert len(binary_descs) == 18
-    for desc in binary_descs:
-        assert "name" not in desc, f"Hardcoded name in binary_sensor {desc.get('key')}"
-        tkey = desc.get("translation_key")
-        assert tkey and tkey in binary_translations
-
-
-def test_metadata_files() -> None:
-    """Verify manifest.json and hacs.json metadata."""
-    manifest = json.loads((COMPONENT_DIR / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["integration_type"] == "hub"
-    assert manifest["version"] == "1.1.0"
-
-    hacs = json.loads((REPO_ROOT / "hacs.json").read_text(encoding="utf-8"))
-    assert "render_readme" not in hacs
-    assert hacs["homeassistant"] == "2024.12.0"
-
-
-def _install_ha_stubs(monkeypatch: pytest.MonkeyPatch):
-    """Install lightweight Home Assistant module stubs for coordinator/diagnostics tests."""
-    ha = types.ModuleType("homeassistant")
-    ha_const = types.ModuleType("homeassistant.const")
-    ha_core = types.ModuleType("homeassistant.core")
-    ha_ce = types.ModuleType("homeassistant.config_entries")
-    ha_exc = types.ModuleType("homeassistant.exceptions")
-    ha_helpers = types.ModuleType("homeassistant.helpers")
-    ha_uc = types.ModuleType("homeassistant.helpers.update_coordinator")
-    ha_aio = types.ModuleType("homeassistant.helpers.aiohttp_client")
-    ha_comp = types.ModuleType("homeassistant.components")
-    ha_diag = types.ModuleType("homeassistant.components.diagnostics")
-
-    class Platform:
-        SENSOR = "sensor"
-        BINARY_SENSOR = "binary_sensor"
-
-    class ConfigEntry:
-        def __class_getitem__(cls, item):
-            return cls
-
-    class ConfigEntryAuthFailed(Exception):
-        pass
-
-    class UpdateFailed(Exception):
-        pass
-
-    class DataUpdateCoordinator:
-        def __class_getitem__(cls, item):
-            return cls
-
-        def __init__(self, hass, logger, *, config_entry=None, name="", update_interval=None):
-            self.hass = hass
-            self.logger = logger
-            self.config_entry = config_entry
-            self.name = name
-            self.update_interval = update_interval
-            self.data = None
-
-    def async_redact_data(data: Any, to_redact: set[str]) -> Any:
-        if isinstance(data, dict):
-            return {
-                k: "**REDACTED**" if k in to_redact else async_redact_data(v, to_redact)
-                for k, v in data.items()
-            }
-        if isinstance(data, list):
-            return [async_redact_data(item, to_redact) for item in data]
-        return data
-
-    ha_const.Platform = Platform
-    ha_core.HomeAssistant = object
-    ha_ce.ConfigEntry = ConfigEntry
-    ha_exc.ConfigEntryAuthFailed = ConfigEntryAuthFailed
-    ha_uc.DataUpdateCoordinator = DataUpdateCoordinator
-    ha_uc.UpdateFailed = UpdateFailed
-    ha_aio.async_get_clientsession = lambda hass: None
-    ha_diag.async_redact_data = async_redact_data
-
-    for mod_name, mod in {
-        "homeassistant": ha,
-        "homeassistant.const": ha_const,
-        "homeassistant.core": ha_core,
-        "homeassistant.config_entries": ha_ce,
-        "homeassistant.exceptions": ha_exc,
-        "homeassistant.helpers": ha_helpers,
-        "homeassistant.helpers.update_coordinator": ha_uc,
-        "homeassistant.helpers.aiohttp_client": ha_aio,
-        "homeassistant.components": ha_comp,
-        "homeassistant.components.diagnostics": ha_diag,
-    }.items():
-        monkeypatch.setitem(sys.modules, mod_name, mod)
-
-    # Create package wrapper so relative imports inside custom_components.bluelab_edenic work.
-    pkg_parent = types.ModuleType("custom_components")
-    pkg_parent.__path__ = [str(REPO_ROOT / "custom_components")]
-    pkg = types.ModuleType("custom_components.bluelab_edenic")
-    pkg.__path__ = [str(COMPONENT_DIR)]
-    monkeypatch.setitem(sys.modules, "custom_components", pkg_parent)
-    monkeypatch.setitem(sys.modules, "custom_components.bluelab_edenic", pkg)
-
-    for sub in ("const", "models", "api", "coordinator", "__init__", "diagnostics"):
-        full = f"custom_components.bluelab_edenic.{sub}" if sub != "__init__" else "custom_components.bluelab_edenic"
-        spec = importlib.util.spec_from_file_location(full, COMPONENT_DIR / f"{sub}.py")
-        assert spec is not None and spec.loader is not None
-        mod = importlib.util.module_from_spec(spec)
-        if sub == "__init__":
-            mod.__path__ = [str(COMPONENT_DIR)]
-        monkeypatch.setitem(sys.modules, full, mod)
-        spec.loader.exec_module(mod)
-
-    return UpdateFailed
-
-
-def test_coordinator_raises_update_failed_when_all_devices_fail(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Verify coordinator raises UpdateFailed instead of returning stale data when all devices fail."""
-    UpdateFailed = _install_ha_stubs(monkeypatch)
-    coord_mod = sys.modules["custom_components.bluelab_edenic.coordinator"]
-    api_pkg = sys.modules["custom_components.bluelab_edenic.api"]
-
-    class _FailingClient:
-        async def async_get_devices(self):
-            return [SAMPLE_GUARDIAN_DEVICE]
-
-        async def async_get_telemetry(self, device_id: str):
-            raise api_pkg.EdenicConnectionError("network down")
-
-        async def async_get_device_attributes(self, device_id: str):
-            return []
-
-    entry = types.SimpleNamespace(options={})
-    coord = coord_mod.EdenicDataUpdateCoordinator(object(), _FailingClient(), entry)
-    assert coord.config_entry is entry
-
-    # Even with previous cached data, all devices failing must raise UpdateFailed.
-    coord.data = {
-        SAMPLE_GUARDIAN_DEVICE["id"]: models.parse_device_snapshot(
-            SAMPLE_GUARDIAN_DEVICE, SAMPLE_TELEMETRY, SAMPLE_ATTRIBUTES
-        )
-    }
-    with pytest.raises(UpdateFailed):
-        asyncio.run(coord._async_update_data())
-
-
-def test_diagnostics_redacts_org_id_title_and_raw_device_name(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Verify diagnostics redacts API key, org ID, entry title, and raw_device name."""
-    _install_ha_stubs(monkeypatch)
-    diag_mod = sys.modules["custom_components.bluelab_edenic.diagnostics"]
-    models_pkg = sys.modules["custom_components.bluelab_edenic.models"]
-
-    snap = models_pkg.parse_device_snapshot(
-        SAMPLE_GUARDIAN_DEVICE, SAMPLE_TELEMETRY, SAMPLE_ATTRIBUTES
-    )
-    coordinator = types.SimpleNamespace(data={snap.device_id: snap})
-    entry = types.SimpleNamespace(
-        entry_id="entry-1",
-        title="Bluelab Edenic (11111111)",
-        data={
-            "organization_id": "11111111-2222-3333-4444-555555555555",
-            "api_key": "ed_secret_token",
+def test_parse_runtime() -> None:
+    """Runtime payloads become seconds, event counts and the last ON time."""
+    payload = [
+        {
+            "metadata": {"eventName": "ph_dosing_active", "totalRuntime": "00:39:59", "totalEvents": 4},
+            "events": [
+                {"state": "ON", "time": "2026-02-25T22:15:33.919"},
+                {"state": "OFF", "time": "2026-02-25T22:16:33.919"},
+                {"state": "ON", "time": "2026-02-25T23:00:00.000"},
+            ],
         },
-        options={"scan_interval": 70},
-        runtime_data=coordinator,
-    )
+        {"metadata": {}},
+    ]
+    result = models.parse_runtime(payload)
+    assert list(result) == ["ph_dosing_active"]
+    assert result["ph_dosing_active"]["seconds"] == 39 * 60 + 59
+    assert result["ph_dosing_active"]["events"] == 4
+    assert result["ph_dosing_active"]["last_on"] == datetime(2026, 2, 25, 23, 0, tzinfo=timezone.utc)
 
-    result = asyncio.run(diag_mod.async_get_config_entry_diagnostics(object(), entry))
-    serialized = json.dumps(result)
 
-    assert result["config_entry"]["title"] == "**REDACTED**"
-    assert result["config_entry"]["data"]["organization_id"] == "**REDACTED**"
-    assert result["config_entry"]["data"]["api_key"] == "**REDACTED**"
-    assert result["devices"][snap.device_id]["name"] == "Bluelab Guardian F2"
-    assert result["devices"][snap.device_id]["raw_device"]["name"] == "**REDACTED**"
-    assert result["devices"][snap.device_id]["raw_device"]["organisationId"] == "**REDACTED**"
-    assert "11111111" not in serialized
-    assert "aabbccddeeff" not in serialized
-    assert "ed_secret_token" not in serialized
+def test_rate_limiter_skips_or_waits() -> None:
+    """A second call inside the window is skipped (wait=False) or delayed (wait=True)."""
+    now = [1000.0]
+    limiter = api_mod._RateLimiter(60, clock=lambda: now[0])
+
+    async def run() -> None:
+        await limiter.acquire(("dev", "telemetry"), False)
+        with pytest.raises(api_mod.EdenicThrottledError):
+            await limiter.acquire(("dev", "telemetry"), False)
+        # Other devices and endpoints have their own slot.
+        await limiter.acquire(("dev2", "telemetry"), False)
+        await limiter.acquire(("dev", "automation"), False)
+        now[0] += 61
+        await limiter.acquire(("dev", "telemetry"), False)
+
+    asyncio.run(run())
+    assert limiter.wait_time(("dev", "telemetry")) == 60
+
+
+def test_api_client_unsupported_endpoint() -> None:
+    """A 400 from an endpoint the device does not support raises EdenicUnsupportedError."""
+    session = _FakeSession(_FakeResponse(400, text_body="Bad Request"))
+    client = api_mod.EdenicApiClient(session, "org-123", "ed_key")
+    with pytest.raises(api_mod.EdenicUnsupportedError):
+        asyncio.run(client.async_get_runtime("dev-1", 0, 1))

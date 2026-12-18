@@ -1,111 +1,109 @@
 # Bluelab Edenic for Home Assistant
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 [![Validate](https://github.com/JakeTheRabbit/ha-bluelab-edenic/actions/workflows/validate.yaml/badge.svg)](https://github.com/JakeTheRabbit/ha-bluelab-edenic/actions/workflows/validate.yaml)
 [![GitHub Release](https://img.shields.io/github/release/JakeTheRabbit/ha-bluelab-edenic.svg)](https://github.com/JakeTheRabbit/ha-bluelab-edenic/releases)
 
-A Home Assistant custom integration for Bluelab devices connected to [Edenic](https://edenic.io/) via the [Edenic v1 REST API](https://api-docs.edenic.io/).
+Brings Bluelab devices on the [Edenic](https://edenic.io/) cloud into Home Assistant: live pH, EC and temperature, device alarms, your own target ranges, trends, automations and history going back up to six months.
 
-Requires Home Assistant 2024.12.0 or newer.
+Setup is two fields in the UI (Organization ID and API key). Every device on the account is discovered automatically.
 
----
+## What you get
 
-## Supported Devices
+**A dashboard card, installed with the integration.** Add the *Bluelab* card from the card picker and pick a device. It shows pH, EC and temperature as tiles with a coloured status, your target range as a band with a live marker, a trend line for the last 24 hours (configurable), active alarms as chips, and an overall *All good / Needs attention / Offline* badge. Tapping anything opens its history. No extra download or resource setup is needed.
 
-- **Bluelab Guardian Monitor Wi-Fi**: tested on real hardware.
-- **Bluelab Pro Controller**, **Bluelab pH Controller**, **Bluelab IntelliDose** (via IntelliLink), and other Edenic-connected devices: implemented from the Edenic API documentation; not yet tested on hardware. Issue reports and diagnostics snapshots are welcome.
+```yaml
+type: custom:bluelab-edenic-card
+device_id: <your Bluelab device>   # picked from a list in the visual editor
+hours: 24                          # trend window, 1-168
+show_alarms: true
+```
 
-Entities are discovered from each device's telemetry and attribute payloads returned by the API.
+**Your own target ranges.** Each device gets *pH / EC / Temperature target low and high* settings on its device page (stored in Home Assistant, kept across restarts). They drive:
 
----
+- *pH status*, *EC status* and *Temperature status* sensors (`Low`, `In range`, `High`). Probe over-range and under-range readings count too.
+- A *Needs attention* sensor that turns on for any active device alarm, out-of-range reading or lost connection, with the reasons listed as an attribute.
 
-## Entities Created Per Device
+These work even when the alarms on the device itself are switched off.
 
-### Measurements (`sensor`)
+**Automations without templates.** Each device offers device triggers in the automation editor:
 
-| Sensor | Unit / Device Class | Description |
-|---|---|---|
-| **pH** | `ph` (`measurement`) | Solution pH |
-| **Temperature** | `°C` (`temperature`, `measurement`) | Solution temperature |
-| **EC** | `mS/cm` (`conductivity`, `measurement`) | Electrical conductivity |
-| **Firmware** | diagnostic | Device firmware version |
-| **Last reading** | `timestamp` (diagnostic) | UTC timestamp of the most recent telemetry reading |
+| Trigger | Fires when |
+|---|---|
+| pH / EC / Temperature out of range | A reading leaves its target range (the event says whether it went low or high) |
+| pH / EC / Temperature back in range | It returns |
+| Alarm raised / Alarm cleared | Any alarm on the device changes |
+| Went offline / Came back online | No reading for the configured time, and when readings resume |
 
-### Alarms and Lockouts (`binary_sensor`)
+The same transitions appear in the logbook. A ready-made notification blueprint is included:
 
-| Binary Sensor | Device Class | Description |
-|---|---|---|
-| **Calibration required** | `problem` (diagnostic) | Reported by the device when pH calibration is due |
-| **pH high / low alarm** | `problem` | Active pH threshold alarm |
-| **EC high / low alarm** | `problem` | Active EC threshold alarm |
-| **Temperature high / low alarm** | `problem` | Active temperature threshold alarm |
-| **Alarms enabled** | diagnostic | Whether alarms are enabled on the device |
-| **Controller lockouts** | `problem` | Controller lockout flags (`pod_change_lockout`, `ineffective_control_lockout`, `low_ec_lockout`, `ec_range_lockout`, `ph_range_lockout`, `other_lockout`, `normally_closed_lockout`, `normally_open_lockout`) |
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FJakeTheRabbit%2Fha-bluelab-edenic%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fbluelab_edenic%2Fnotify_out_of_range.yaml)
 
-### Settings and Setpoints (`sensor`, diagnostic)
+**History from the Edenic cloud.**
 
-- **Mode** (`MONITOR` / `CONTROL`)
-- **pH / EC / Temperature high and low alarm setpoints**
-- **Alarm delay** (`duration`, seconds)
-- **Controller setpoints and hourly dose limits** (when reported by the device)
+- **Import history** (`bluelab_edenic.import_history`) backfills Home Assistant's long-term statistics with hourly average, minimum and maximum values for up to 180 days. Hours Home Assistant already recorded are left alone. It runs in the background within the API rate limit and posts a notification when finished. Afterwards your history graphs and statistics cards reach back to before the integration was installed.
+- **Get history** (`bluelab_edenic.get_history`) returns readings for any period with average, minimum, maximum, sum or count aggregation, for use in scripts and templates.
 
-Additional telemetry keys, alarms, and settings returned by the API are added dynamically.
+**Grower units.** EC is reported in mS/cm and can be shown in µS/cm or S/cm from the entity settings. *CF*, *TDS (500 scale)* and *TDS (700 scale)* sensors are included and disabled by default; enable the one you use.
 
----
+**Controller dosing (Pro Controller, pH Controller, IntelliDose).** Today's runtime and the last run time for each automation the controller reports (pH dosing, EC dosing, temperature control, irrigation and watering stations). Runtime sensors reset at midnight.
+
+**Everything else the API reports.**
+
+- Device alarms and controller lockouts.
+- Alarm setpoints, dose limits and the device mode (*Monitor* or *Control*).
+- Firmware version, last reading time, probe status and an *Online* connectivity sensor.
+- New keys Bluelab adds later appear automatically.
+
+**Diagnostics** can be downloaded from the integration page for bug reports. The API key, Organization ID, device serial name and entry title are redacted.
+
+## Supported devices
+
+| Device | Status |
+|---|---|
+| Bluelab Guardian Monitor Wi-Fi | Tested on real hardware |
+| Bluelab Pro Controller Wi-Fi | Implemented from the Edenic API documentation; reports welcome |
+| Bluelab pH Controller Wi-Fi | Implemented from the Edenic API documentation; reports welcome |
+| Bluelab IntelliDose | Implemented from the Edenic API documentation; reports welcome |
+
+The Edenic API is read-only (Bluelab has deprecated the write endpoint), so settings are shown but cannot be changed from Home Assistant.
 
 ## Installation
 
-### Option 1: HACS
+### HACS
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JakeTheRabbit&repository=ha-bluelab-edenic&category=integration)
 
-Or manually in HACS:
+Or in HACS: **⋮ → Custom repositories**, add `https://github.com/JakeTheRabbit/ha-bluelab-edenic` as an **Integration**, download **Bluelab Edenic**, then restart Home Assistant.
 
-1. Open **HACS -> Integrations**.
-2. Open the three-dot menu in the top right and select **Custom repositories**.
-3. Enter `https://github.com/JakeTheRabbit/ha-bluelab-edenic` and select category **Integration**.
-4. Click **Add**, search for **Bluelab Edenic**, and click **Download**.
-5. Restart Home Assistant.
+### Manual
 
-### Option 2: Manual Installation
-
-1. Download the latest release from [Releases](https://github.com/JakeTheRabbit/ha-bluelab-edenic/releases).
-2. Copy `custom_components/bluelab_edenic` into your Home Assistant `/config/custom_components/` directory.
-3. Restart Home Assistant.
-
----
+Copy `custom_components/bluelab_edenic` from the [latest release](https://github.com/JakeTheRabbit/ha-bluelab-edenic/releases) into `/config/custom_components/` and restart Home Assistant.
 
 ## Configuration
 
-### 1. Create an Edenic API Key
-
-1. Sign in to the Edenic app or web portal ([app.edenic.io](https://app.edenic.io)).
-2. Open your **account avatar -> Account settings -> API Keys**.
-3. Create a new key (Edenic API keys expire after 1 year; the integration supports Home Assistant's re-authentication flow when a key expires).
-4. Copy both the **Organization ID** (UUID) and the **API Key** (`ed_...`).
-
-### 2. Add the Integration in Home Assistant
-
-1. Go to **Settings -> Devices & services -> Add Integration**.
-2. Search for **Bluelab Edenic**.
-3. Enter your **Organization ID** and **API Key**, then click **Submit**.
+1. In the Edenic app or [app.edenic.io](https://app.edenic.io), open your account avatar → **Account settings → API Keys**, create a key and copy the **Organization ID** and **API key** (`ed_...`). Keys expire after a year; Home Assistant will ask for a new one when that happens.
+2. In Home Assistant go to **Settings → Devices & services → Add integration → Bluelab Edenic** and paste both values.
+3. Open each device page and set its target ranges.
 
 ### Options
 
-Click **Configure** on the integration entry to adjust:
+| Option | Default | Notes |
+|---|---|---|
+| Polling interval | 70 s | Edenic allows one reading per minute per device; the minimum is 65 s. |
+| Offline after | 15 min | The *Online* sensor turns off when the newest reading is older than this. |
+| Include empty devices | Off | Show devices on the account that have never reported data. |
 
-- **Polling interval**: default `70` seconds, minimum `65` seconds, maximum `3600` seconds (Edenic enforces a rate limit of 1 telemetry request per minute per device).
-- **Include devices with no telemetry or attributes**: off by default; hides devices that return no telemetry or attribute data.
+## Rate limits
 
----
+Edenic allows one telemetry call per minute per device. The integration tracks this per device, so polling, history requests and imports never collide; a history import simply takes about three minutes per 500 hours imported. If other tools poll the same devices, raise the polling interval.
 
-## Diagnostics and Troubleshooting
+## Troubleshooting
 
-- Go to **Settings -> Devices & services -> Bluelab Edenic -> Download diagnostics** to export a redacted JSON snapshot of your config entry and device data. API keys, Organization IDs, config entry titles, and raw device names containing org UUIDs and MAC addresses are redacted.
-- If HTTP 429 rate-limit warnings appear in the logs, check that no other client is polling the same Edenic devices or increase the polling interval in Options.
-
----
+- **Entities unavailable:** check the *Online* sensor and the device in the Edenic app. The integration reports what the cloud has; a device that is offline in Edenic is offline here.
+- **Card not in the picker:** hard-refresh the browser after installing or updating.
+- **Bug reports:** download diagnostics from the integration page and attach them to an [issue](https://github.com/JakeTheRabbit/ha-bluelab-edenic/issues).
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Not affiliated with or endorsed by Bluelab.
