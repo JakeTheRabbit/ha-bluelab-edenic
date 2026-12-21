@@ -1,2 +1,7 @@
-pytest-homeassistant-custom-component
-home-assistant-frontend
+# Pinned so scheduled CI runs don't break when an upstream package ships a
+# breaking release. Dependabot bumps these.
+pytest-homeassistant-custom-component==0.13.375
+home-assistant-frontend==20261125.7
+# habluetooth 10.0.0 removed habluetooth.util.recover_adapter, which the
+# pytest-homeassistant-custom-component bluetooth fixtures still patch.
+habluetooth==9.0.0
