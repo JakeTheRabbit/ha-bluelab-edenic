@@ -16,6 +16,11 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .api import (
     EdenicApiClient,
@@ -40,10 +45,20 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+API_KEY_SELECTOR = TextSelector(
+    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+)
+
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_ORG_ID): str,
-        vol.Required(CONF_API_KEY): str,
+        vol.Required(CONF_API_KEY): API_KEY_SELECTOR,
+    }
+)
+
+STEP_REAUTH_DATA_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_API_KEY): API_KEY_SELECTOR,
     }
 )
 
@@ -139,7 +154,7 @@ class BluelabEdenicConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_API_KEY): str}),
+            data_schema=STEP_REAUTH_DATA_SCHEMA,
             errors=errors,
         )
 

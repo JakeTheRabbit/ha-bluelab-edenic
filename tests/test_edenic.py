@@ -325,3 +325,39 @@ def test_api_client_unsupported_endpoint() -> None:
     client = api_mod.EdenicApiClient(session, "org-123", "ed_key")
     with pytest.raises(api_mod.EdenicUnsupportedError):
         asyncio.run(client.async_get_runtime("dev-1", 0, 1))
+
+
+def test_config_flow_masks_api_key_as_password(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Initial setup and re-auth forms must use a password TextSelector for the API key."""
+    selector = pytest.importorskip("homeassistant.helpers.selector")
+    from custom_components.bluelab_edenic.config_flow import BluelabEdenicConfigFlow
+    from custom_components.bluelab_edenic.const import CONF_API_KEY, CONF_ORG_ID
+
+    flow = BluelabEdenicConfigFlow()
+    monkeypatch.setattr(flow, "_get_reauth_entry", lambda: object())
+
+    loop = asyncio.new_event_loop()
+    try:
+        user_result = loop.run_until_complete(flow.async_step_user())
+        reauth_result = loop.run_until_complete(flow.async_step_reauth_confirm())
+    finally:
+        loop.close()
+
+    for result in (user_result, reauth_result):
+        assert result["type"] == "form"
+        schema = result["data_schema"].schema
+        api_key_validator = next(
+            validator
+            for key, validator in schema.items()
+            if getattr(key, "schema", key) == CONF_API_KEY
+        )
+        assert isinstance(api_key_validator, selector.TextSelector)
+        assert api_key_validator.config["type"] == selector.TextSelectorType.PASSWORD
+
+    validated_user = user_result["data_schema"](
+        {CONF_ORG_ID: "org-123", CONF_API_KEY: "ed_secret"}
+    )
+    assert validated_user[CONF_API_KEY] == "ed_secret"
+
+    validated_reauth = reauth_result["data_schema"]({CONF_API_KEY: "ed_new_secret"})
+    assert validated_reauth[CONF_API_KEY] == "ed_new_secret"
