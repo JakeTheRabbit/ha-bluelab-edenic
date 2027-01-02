@@ -12,6 +12,8 @@ Setup is two fields in the UI (Organization ID and API key). Every device on the
 
 **A dashboard card, installed with the integration.** Add the *Bluelab* card from the card picker and pick a device. It shows pH, EC and temperature as tiles with a coloured status, your target range as a band with a live marker, a trend line for the last 24 hours (configurable), active alarms as chips, and an overall *All good / Needs attention / Offline* badge. Tapping anything opens its history. No extra download or resource setup is needed.
 
+![Bluelab Edenic dashboard card](images/card.png)
+
 ```yaml
 type: custom:bluelab-edenic-card
 device_id: <your Bluelab device>   # picked from a list in the visual editor
@@ -25,6 +27,8 @@ show_alarms: true
 - A *Needs attention* sensor that turns on for any active device alarm, out-of-range reading or lost connection, with the reasons listed as an attribute.
 
 These work even when the alarms on the device itself are switched off.
+
+![Bluelab Guardian device page in Home Assistant](images/device.png)
 
 **Automations without templates.** Each device offers device triggers in the automation editor:
 

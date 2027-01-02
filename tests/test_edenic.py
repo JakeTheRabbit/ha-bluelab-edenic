@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import importlib.util
 import json
 from pathlib import Path
+import re
 import sys
 from typing import Any
 
@@ -361,3 +362,56 @@ def test_config_flow_masks_api_key_as_password(monkeypatch: pytest.MonkeyPatch) 
 
     validated_reauth = reauth_result["data_schema"]({CONF_API_KEY: "ed_new_secret"})
     assert validated_reauth[CONF_API_KEY] == "ed_new_secret"
+
+
+def test_card_version_matches_manifest() -> None:
+    """Bundled card version constant stays in sync with manifest.json."""
+    manifest_version = json.loads((COMPONENT_DIR / "manifest.json").read_text("utf-8"))["version"]
+    card_source = (COMPONENT_DIR / "frontend" / "bluelab-edenic-card.js").read_text("utf-8")
+    match = re.search(r'const\s+CARD_VERSION\s*=\s*"([^"]+)"', card_source)
+    assert match is not None
+    assert match.group(1) == manifest_version
+
+
+def test_config_flow_does_not_log_org_id(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Setup info log must not include the full organization ID or API key."""
+    pytest.importorskip("homeassistant.helpers.selector")
+    from custom_components.bluelab_edenic import config_flow
+    from custom_components.bluelab_edenic.const import CONF_API_KEY, CONF_ORG_ID
+
+    org_id = "11111111-2222-3333-4444-555555555555"
+    api_key = "ed_super_secret_key"
+
+    class _FakeClient:
+        def __init__(self, session, oid, key) -> None:
+            pass
+
+        async def async_validate_credentials(self) -> list[dict[str, Any]]:
+            return [{"id": "dev-1"}]
+
+    flow = config_flow.BluelabEdenicConfigFlow()
+    flow.hass = object()
+
+    async def _noop_unique_id(uid: str) -> None:
+        return None
+
+    monkeypatch.setattr(flow, "async_set_unique_id", _noop_unique_id)
+    monkeypatch.setattr(flow, "_abort_if_unique_id_configured", lambda: None)
+    monkeypatch.setattr(config_flow, "async_get_clientsession", lambda hass: object())
+    monkeypatch.setattr(config_flow, "EdenicApiClient", _FakeClient)
+
+    loop = asyncio.new_event_loop()
+    try:
+        with caplog.at_level("INFO", logger=config_flow.__name__):
+            result = loop.run_until_complete(
+                flow.async_step_user({CONF_ORG_ID: org_id, CONF_API_KEY: api_key})
+            )
+    finally:
+        loop.close()
+
+    assert result["type"] == "create_entry"
+    assert org_id not in caplog.text
+    assert api_key not in caplog.text
+    assert "1 device(s)" in caplog.text

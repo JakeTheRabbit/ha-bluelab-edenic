@@ -99,8 +99,7 @@ class BluelabEdenicConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 title = f"Bluelab Edenic ({org_id[:8]})"
                 _LOGGER.info(
-                    "Validated Bluelab Edenic org %s with %d device(s)",
-                    org_id,
+                    "Validated Bluelab Edenic credentials with %d device(s)",
                     len(devices),
                 )
                 return self.async_create_entry(

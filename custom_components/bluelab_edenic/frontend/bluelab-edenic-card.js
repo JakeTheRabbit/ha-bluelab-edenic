@@ -3,7 +3,7 @@
  * Bundled with the bluelab_edenic integration and loaded automatically.
  */
 const DOMAIN = "bluelab_edenic";
-const CARD_VERSION = "2.0.0";
+const CARD_VERSION = "2.0.1";
 const METRICS = [
   { key: "ph", label: "pH", icon: "mdi:ph" },
   { key: "electrical_conductivity", label: "EC", icon: "mdi:flash-triangle-outline" },
